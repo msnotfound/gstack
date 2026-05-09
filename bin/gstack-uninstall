@@ -5,6 +5,7 @@
 #   gstack-uninstall              — interactive uninstall (prompts before removing)
 #   gstack-uninstall --force      — remove everything without prompting
 #   gstack-uninstall --keep-state — remove skills but keep ~/.gstack/ data
+#   gstack-uninstall --dry-run    — print what would be removed, change nothing
 #
 # What gets REMOVED:
 #   ~/.claude/skills/gstack       — global Claude skill install (git clone or vendored)
@@ -43,24 +44,62 @@ _GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 # ─── Parse flags ─────────────────────────────────────────────
 FORCE=0
 KEEP_STATE=0
+DRY_RUN=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --force) FORCE=1; shift ;;
     --keep-state) KEEP_STATE=1; shift ;;
+    --dry-run) DRY_RUN=1; shift ;;
     -h|--help)
       sed -n '2,/^[^#]/{ /^#/s/^# \{0,1\}//p; }' "$0"
       exit 0
       ;;
     *)
       echo "Unknown option: $1" >&2
-      echo "Usage: gstack-uninstall [--force] [--keep-state]" >&2
+      echo "Usage: gstack-uninstall [--force] [--keep-state] [--dry-run]" >&2
       exit 1
       ;;
   esac
 done
 
+# ─── Dry-run helpers ─────────────────────────────────────────
+# _rmrf <path> <label> — rm -rf or print in dry-run
+_rmrf() {
+  local path="$1" label="$2"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "Would remove: $path"
+  else
+    rm -rf "$path"
+  fi
+  REMOVED+=("$label")
+}
+
+# _rmf <path> <label> — rm -f or print in dry-run
+_rmf() {
+  local path="$1" label="$2"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "Would remove: $path"
+  else
+    rm -f "$path"
+  fi
+  REMOVED+=("$label")
+}
+
+# _rmdir_try <path> — rmdir (best-effort, no label) or print in dry-run
+_rmdir_try() {
+  local path="$1"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "Would remove (if empty): $path"
+  else
+    rmdir "$path" 2>/dev/null || true
+  fi
+}
+
 # ─── Confirmation ────────────────────────────────────────────
-if [ "$FORCE" -eq 0 ]; then
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "[dry-run] No changes will be made."
+  echo ""
+elif [ "$FORCE" -eq 0 ]; then
   echo "This will remove gstack from your system:"
   { [ -d "$HOME/.claude/skills/gstack" ] || [ -L "$HOME/.claude/skills/gstack" ]; } && echo "  ~/.claude/skills/gstack (+ per-skill symlinks)"
   [ -d "$HOME/.codex/skills" ] && echo "  ~/.codex/skills/gstack*"
@@ -102,6 +141,11 @@ stop_browse_daemon() {
   local pid
   pid="$(awk -F'[:,]' '/"pid"/ { for(i=1;i<=NF;i++) if($i ~ /"pid"/) { gsub(/[^0-9]/, "", $(i+1)); print $(i+1); exit } }' "$state_file" 2>/dev/null || true)"
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    if [ "$DRY_RUN" -eq 1 ]; then
+      echo "Would stop: browse daemon (PID $pid)"
+      REMOVED+=("browse daemon (PID $pid)")
+      return
+    fi
     kill "$pid" 2>/dev/null || true
     # Wait up to 2s for graceful shutdown
     local waited=0
@@ -138,12 +182,11 @@ if [ -d "$CLAUDE_SKILLS/gstack" ] || [ -L "$CLAUDE_SKILLS/gstack" ]; then
     [ "$_NAME" = "gstack" ] && continue
     _TARGET="$(readlink "$_LINK" 2>/dev/null || true)"
     case "$_TARGET" in
-      gstack/*|*/gstack/*) rm -f "$_LINK"; REMOVED+=("claude/$_NAME") ;;
+      gstack/*|*/gstack/*) _rmf "$_LINK" "claude/$_NAME" ;;
     esac
   done
 
-  rm -rf "$CLAUDE_SKILLS/gstack"
-  REMOVED+=("~/.claude/skills/gstack")
+  _rmrf "$CLAUDE_SKILLS/gstack" "$HOME/.claude/skills/gstack"
 fi
 
 # ─── Remove project-local Claude skills (--local installs) ──
@@ -152,12 +195,11 @@ if [ -n "$_GIT_ROOT" ] && [ -d "$_GIT_ROOT/.claude/skills" ]; then
     [ -L "$_LINK" ] || continue
     _TARGET="$(readlink "$_LINK" 2>/dev/null || true)"
     case "$_TARGET" in
-      gstack/*|*/gstack/*) rm -f "$_LINK"; REMOVED+=("local claude/$(basename "$_LINK")") ;;
+      gstack/*|*/gstack/*) _rmf "$_LINK" "local claude/$(basename "$_LINK")" ;;
     esac
   done
   if [ -d "$_GIT_ROOT/.claude/skills/gstack" ] || [ -L "$_GIT_ROOT/.claude/skills/gstack" ]; then
-    rm -rf "$_GIT_ROOT/.claude/skills/gstack"
-    REMOVED+=("$_GIT_ROOT/.claude/skills/gstack")
+    _rmrf "$_GIT_ROOT/.claude/skills/gstack" "$_GIT_ROOT/.claude/skills/gstack"
   fi
 fi
 
@@ -166,8 +208,7 @@ CODEX_SKILLS="$HOME/.codex/skills"
 if [ -d "$CODEX_SKILLS" ]; then
   for _ITEM in "$CODEX_SKILLS"/gstack*; do
     [ -e "$_ITEM" ] || [ -L "$_ITEM" ] || continue
-    rm -rf "$_ITEM"
-    REMOVED+=("codex/$(basename "$_ITEM")")
+    _rmrf "$_ITEM" "codex/$(basename "$_ITEM")"
   done
 fi
 
@@ -176,8 +217,7 @@ FACTORY_SKILLS="$HOME/.factory/skills"
 if [ -d "$FACTORY_SKILLS" ]; then
   for _ITEM in "$FACTORY_SKILLS"/gstack*; do
     [ -e "$_ITEM" ] || [ -L "$_ITEM" ] || continue
-    rm -rf "$_ITEM"
-    REMOVED+=("factory/$(basename "$_ITEM")")
+    _rmrf "$_ITEM" "factory/$(basename "$_ITEM")"
   done
 fi
 
@@ -186,8 +226,7 @@ KIRO_SKILLS="$HOME/.kiro/skills"
 if [ -d "$KIRO_SKILLS" ]; then
   for _ITEM in "$KIRO_SKILLS"/gstack*; do
     [ -e "$_ITEM" ] || [ -L "$_ITEM" ] || continue
-    rm -rf "$_ITEM"
-    REMOVED+=("kiro/$(basename "$_ITEM")")
+    _rmrf "$_ITEM" "kiro/$(basename "$_ITEM")"
   done
 fi
 
@@ -195,35 +234,31 @@ fi
 if [ -n "$_GIT_ROOT" ] && [ -d "$_GIT_ROOT/.agents/skills" ]; then
   for _ITEM in "$_GIT_ROOT/.agents/skills"/gstack*; do
     [ -e "$_ITEM" ] || [ -L "$_ITEM" ] || continue
-    rm -rf "$_ITEM"
-    REMOVED+=("agents/$(basename "$_ITEM")")
+    _rmrf "$_ITEM" "agents/$(basename "$_ITEM")"
   done
 
-  rmdir "$_GIT_ROOT/.agents/skills" 2>/dev/null || true
-  rmdir "$_GIT_ROOT/.agents" 2>/dev/null || true
+  _rmdir_try "$_GIT_ROOT/.agents/skills"
+  _rmdir_try "$_GIT_ROOT/.agents"
 fi
 
 # ─── Remove per-project .factory/ sidecar ────────────────────
 if [ -n "$_GIT_ROOT" ] && [ -d "$_GIT_ROOT/.factory/skills" ]; then
   for _ITEM in "$_GIT_ROOT/.factory/skills"/gstack*; do
     [ -e "$_ITEM" ] || [ -L "$_ITEM" ] || continue
-    rm -rf "$_ITEM"
-    REMOVED+=("factory/$(basename "$_ITEM")")
+    _rmrf "$_ITEM" "factory/$(basename "$_ITEM")"
   done
 
-  rmdir "$_GIT_ROOT/.factory/skills" 2>/dev/null || true
-  rmdir "$_GIT_ROOT/.factory" 2>/dev/null || true
+  _rmdir_try "$_GIT_ROOT/.factory/skills"
+  _rmdir_try "$_GIT_ROOT/.factory"
 fi
 
 # ─── Remove per-project state ───────────────────────────────
 if [ -n "$_GIT_ROOT" ]; then
   if [ -d "$_GIT_ROOT/.gstack" ]; then
-    rm -rf "$_GIT_ROOT/.gstack"
-    REMOVED+=("$_GIT_ROOT/.gstack/")
+    _rmrf "$_GIT_ROOT/.gstack" "$_GIT_ROOT/.gstack/"
   fi
   if [ -d "$_GIT_ROOT/.gstack-worktrees" ]; then
-    rm -rf "$_GIT_ROOT/.gstack-worktrees"
-    REMOVED+=("$_GIT_ROOT/.gstack-worktrees/")
+    _rmrf "$_GIT_ROOT/.gstack-worktrees" "$_GIT_ROOT/.gstack-worktrees/"
   fi
 fi
 
@@ -231,27 +266,36 @@ fi
 SETTINGS_HOOK="$(dirname "$0")/gstack-settings-hook"
 SESSION_UPDATE="$(dirname "$0")/gstack-session-update"
 if [ -x "$SETTINGS_HOOK" ]; then
-  "$SETTINGS_HOOK" remove "$SESSION_UPDATE" 2>/dev/null && REMOVED+=("SessionStart hook") || true
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "Would remove: SessionStart hook"
+    REMOVED+=("SessionStart hook")
+  else
+    "$SETTINGS_HOOK" remove "$SESSION_UPDATE" 2>/dev/null && REMOVED+=("SessionStart hook") || true
+  fi
 fi
 
 # ─── Remove global state ────────────────────────────────────
 if [ "$KEEP_STATE" -eq 0 ] && [ -d "$STATE_DIR" ]; then
-  rm -rf "$STATE_DIR"
-  REMOVED+=("$STATE_DIR")
+  _rmrf "$STATE_DIR" "$STATE_DIR"
 fi
 
 # ─── Clean up temp files ────────────────────────────────────
 for _TMP in /tmp/gstack-latest-version /tmp/gstack-sketch-*.html /tmp/gstack-sketch.png /tmp/gstack-sync-*; do
   if [ -e "$_TMP" ]; then
-    rm -f "$_TMP"
-    REMOVED+=("$(basename "$_TMP")")
+    _rmf "$_TMP" "$(basename "$_TMP")"
   fi
 done
 
 # ─── Summary ────────────────────────────────────────────────
 if [ ${#REMOVED[@]} -gt 0 ]; then
-  echo "Removed: ${REMOVED[*]}"
-  echo "gstack uninstalled."
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo ""
+    echo "[dry-run] Would remove: ${REMOVED[*]}"
+    echo "[dry-run] Nothing was changed. Re-run without --dry-run to uninstall."
+  else
+    echo "Removed: ${REMOVED[*]}"
+    echo "gstack uninstalled."
+  fi
 else
   echo "Nothing to remove — gstack is not installed."
 fi
