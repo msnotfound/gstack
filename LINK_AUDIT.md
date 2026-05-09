@@ -1,0 +1,52 @@
+# Link Audit
+
+| link | source file | line number | exists? |
+|---|---|---:|:---:|
+| ../system-instruction-you-are-working-jaunty-kahn.md | docs/gbrain-sync.md | 191 | no |
+| ./index.md | qa/templates/qa-report-template.md | 16 | no |
+| docs/designs/BROWSER_SKILLS_V1.md | BROWSER.md | 139 | yes |
+| docs/designs/BROWSER_SKILLS_V1.md | BROWSER.md | 475 | yes |
+| docs/REMOTE_BROWSER_ACCESS.md | BROWSER.md | 725 | yes |
+| ARCHITECTURE.md | BROWSER.md | 1333 | yes |
+| CLAUDE.md | BROWSER.md | 1334 | yes |
+| docs/REMOTE_BROWSER_ACCESS.md | BROWSER.md | 1335 | yes |
+| docs/designs/BROWSER_SKILLS_V1.md | BROWSER.md | 1336 | yes |
+| scrape/SKILL.md | BROWSER.md | 1337 | yes |
+| skillify/SKILL.md | BROWSER.md | 1338 | yes |
+| TODOS.md | BROWSER.md | 1339 | yes |
+| ARCHITECTURE.md#dual-listener-tunnel-architecture-v1600 | CLAUDE.md | 267 | yes |
+| docs/ADDING_A_HOST.md | CONTRIBUTING.md | 305 | yes |
+| ./PLAN_TUNING_V1.md | docs/designs/PACING_UPDATES_V0.md | 4 | yes |
+| ./PLAN_TUNING_V0.md | docs/designs/PLAN_TUNING_V1.md | 6 | yes |
+| ./PACING_UPDATES_V0.md | docs/designs/PLAN_TUNING_V1.md | 7 | yes |
+| ./PACING_UPDATES_V0.md | docs/designs/PLAN_TUNING_V1.md | 22 | yes |
+| ./PACING_UPDATES_V0.md | docs/designs/PLAN_TUNING_V1.md | 38 | yes |
+| ./PACING_UPDATES_V0.md | docs/designs/PLAN_TUNING_V1.md | 63 | yes |
+| gbrain-sync-errors.md | docs/gbrain-sync.md | 183 | yes |
+| ../ARCHITECTURE.md#dual-listener-tunnel-architecture-v1600 | docs/REMOTE_BROWSER_ACCESS.md | 37 | yes |
+| ../BROWSER.md | docs/skills.md | 882 | yes |
+| ../ARCHITECTURE.md#prompt-injection-defense-sidebar-agent | docs/skills.md | 980 | yes |
+| docs/ON_THE_LOC_CONTROVERSY.md | README.md | 11 | yes |
+| docs/images/github-2026.png | README.md | 15 | yes |
+| docs/images/github-2013.png | README.md | 19 | yes |
+| docs/OPENCLAW.md | README.md | 81 | yes |
+| docs/ADDING_A_HOST.md | README.md | 125 | yes |
+| USING_GBRAIN_WITH_GSTACK.md | README.md | 228 | yes |
+| docs/domain-skills.md | README.md | 249 | yes |
+| docs/skills.md | README.md | 254 | yes |
+| ARCHITECTURE.md#prompt-injection-defense-sidebar-agent | README.md | 284 | yes |
+| USING_GBRAIN_WITH_GSTACK.md | README.md | 414 | yes |
+| docs/gbrain-sync-errors.md | README.md | 416 | yes |
+| docs/gbrain-sync.md | README.md | 416 | yes |
+| docs/skills.md | README.md | 422 | yes |
+| ETHOS.md | README.md | 423 | yes |
+| USING_GBRAIN_WITH_GSTACK.md | README.md | 424 | yes |
+| docs/gbrain-sync.md | README.md | 425 | yes |
+| ARCHITECTURE.md | README.md | 426 | yes |
+| BROWSER.md | README.md | 427 | yes |
+| CONTRIBUTING.md | README.md | 428 | yes |
+| CHANGELOG.md | README.md | 429 | yes |
+| docs/gbrain-sync.md | USING_GBRAIN_WITH_GSTACK.md | 7 | yes |
+| README.md#gbrain--persistent-knowledge-for-your-coding-agent | USING_GBRAIN_WITH_GSTACK.md | 7 | yes |
+| docs/gbrain-sync-errors.md | USING_GBRAIN_WITH_GSTACK.md | 126 | yes |
+| docs/gbrain-sync.md | USING_GBRAIN_WITH_GSTACK.md | 126 | yes |
